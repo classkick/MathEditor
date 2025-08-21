@@ -12,6 +12,7 @@
 
 #import "MTDisplay+Editing.h"
 #import "MTMathList+Editing.h"
+#import "MTMathListDisplay.h"
 
 static CGPoint kInvalidPosition = { -1, -1};
 // Number of pixels outside the bound to allow a point to be considered as part of the bounds.

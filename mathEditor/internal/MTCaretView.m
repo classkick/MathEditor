@@ -10,6 +10,7 @@
 
 #import "MTCaretView.h"
 #import "MTEditableMathLabel.h"
+#import "MTMathUILabel.h"
 
 static const NSTimeInterval InitialBlinkDelay = 0.7;
 static const NSTimeInterval BlinkRate = 0.5;

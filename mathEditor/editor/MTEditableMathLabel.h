@@ -9,7 +9,7 @@
 //
 
 #import <UIKit/UIKit.h>
-#import <iosMath/MTMathList.h>
+#import "MTMathList.h"
 
 @class MTEditableMathLabel;
 @class MTMathListIndex;

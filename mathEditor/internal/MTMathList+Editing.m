@@ -9,6 +9,7 @@
 //
 
 #import "MTMathList+Editing.h"
+#import "MTMathList.h"
 
 #pragma mark - MTMathList
 

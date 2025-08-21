@@ -10,6 +10,7 @@
 //
 
 #import "MTMathKeyboardRootView.h"
+#import <objc/message.h>
 
 static NSInteger const DEFAULT_KEYBOARD = 0;
 
@@ -46,6 +47,16 @@ static NSInteger const DEFAULT_KEYBOARD = 0;
 // Gets the math keyboard resources bundle
 +(NSBundle *)getMathKeyboardResourcesBundle
 {
+#if SWIFT_PACKAGE
+    Class bundleProvider = NSClassFromString(@"MathEditorSupport.MathEditorResourceBundle");
+    if (!bundleProvider) {
+        bundleProvider = NSClassFromString(@"MathEditorResourceBundle");
+    }
+    if (bundleProvider && [bundleProvider respondsToSelector:@selector(resourceBundle)]) {
+        NSBundle *spmBundle = ((NSBundle *(*)(id, SEL))objc_msgSend)(bundleProvider, @selector(resourceBundle));
+        if (spmBundle) { return spmBundle; }
+    }
+#endif
     return [NSBundle bundleWithURL:[[NSBundle bundleForClass:[self class]] URLForResource:@"MTKeyboardResources" withExtension:@"bundle"]];
 }
 
