@@ -1,17 +1,17 @@
-// swift-tools-version:5.7
+// swift-tools-version:5.9
 import PackageDescription
 
 let package = Package(
     name: "MathEditor",
     defaultLocalization: "en",
     platforms: [
-        .iOS(.v11)
+        .iOS(.v12),
     ],
     products: [
         .library(name: "MathEditor", targets: ["MathEditor", "MathEditorSupport"]) 
     ],
     dependencies: [
-        .package(url: "https://github.com/classkick/iosMathTools", from: "0.9.7")
+        .package(url: "https://github.com/classkick/iosMathTools", from: "0.9.8")
     ],
     targets: [
         .target(
