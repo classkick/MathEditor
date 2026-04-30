@@ -73,6 +73,18 @@
 @property (nonatomic) CGFloat fontSize;
 @property (nonatomic) IBInspectable UIEdgeInsets contentInsets;
 
+/// When YES, the caret renders even while the label isn't first
+/// responder. Used by hosts that route input via
+/// `MTMathKeyboard.startedEditing(_:)` directly (e.g. an
+/// embedded-keyboard SwiftUI flow), rather than going through
+/// UIKit's first-responder/inputView mechanism.
+@property (nonatomic) BOOL alwaysShowsCaret;
+
+/// The current insertion index, or nil if no atom is highlighted yet.
+/// Exposed so external navigation (e.g. on-screen arrow buttons) can
+/// inspect / reason about cursor context.
+@property (nonatomic, readonly, nullable) MTMathListIndex* insertionIndex;
+
 - (void) clear;
 
 - (void) highlightCharacterAtIndex:(MTMathListIndex*) index;
@@ -80,6 +92,16 @@
 - (void) moveCaretToPoint:(CGPoint) point;
 - (void) startEditing;
 - (void) enableTap:(BOOL) enable;
+
+/// Geometric arrow-key navigation. Each call steps the caret a small
+/// amount in the indicated direction and asks `closestIndexToPoint:`
+/// what the new insertion index should be — naturally walking across
+/// structural transitions (e.g. numerator ↔ denominator on Up/Down)
+/// and clamping at start/end so insertions can't run off the list.
+- (void) moveInsertionIndexLeft;
+- (void) moveInsertionIndexRight;
+- (void) moveInsertionIndexUp;
+- (void) moveInsertionIndexDown;
 
 // Insert a list at a given point.
 - (void) insertMathList:(MTMathList*) list atPoint:(CGPoint) point;

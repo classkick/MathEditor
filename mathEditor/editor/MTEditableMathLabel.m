@@ -306,8 +306,11 @@
 // Helper method to update caretView when insertion point/selection changes.
 - (void) insertionPointChanged
 {
-	// If not in editing mode, we don't show the caret.
-    if (![self isFirstResponder]) {
+	// If not in editing mode, we don't show the caret. Hosts that drive
+	// input externally (e.g. embedded-keyboard flows that call
+	// `MTMathKeyboard.startedEditing(_:)` directly without first
+	// responder) can opt in to caret rendering via `alwaysShowsCaret`.
+    if (![self isFirstResponder] && !_alwaysShowsCaret) {
         [_caretView removeFromSuperview];
         self.cancelImage.hidden = YES;
         return;
@@ -1020,6 +1023,64 @@ static const unichar kMTUnicodeGreekCapitalEnd = 0x03A9;
 - (UITextRange *)textRangeFromPosition:(UITextPosition *)fromPosition toPosition:(UITextPosition *)toPosition
 {
     return nil;
+}
+
+#pragma mark - External insertion-point navigation
+
+- (MTMathListIndex *)insertionIndex
+{
+    return _insertionIndex;
+}
+
+- (void)moveInsertionIndexLeft  { [self moveInsertionIndexInDirection:CGVectorMake(-1.0,  0.0)]; }
+- (void)moveInsertionIndexRight { [self moveInsertionIndexInDirection:CGVectorMake( 1.0,  0.0)]; }
+- (void)moveInsertionIndexUp    { [self moveInsertionIndexInDirection:CGVectorMake( 0.0, -1.0)]; }
+- (void)moveInsertionIndexDown  { [self moveInsertionIndexInDirection:CGVectorMake( 0.0,  1.0)]; }
+
+- (void)moveInsertionIndexInDirection:(CGVector)unitDirection
+{
+    [self.label layoutIfNeeded];
+    if (!self.label.displayList) {
+        return;
+    }
+
+    if (_insertionIndex == nil) {
+        _insertionIndex = [MTMathListIndex level0Index:self.mathList.atoms.count];
+    }
+
+    // `caretRectForIndex:` returns a point in the display's flipped
+    // (math) coordinate space; flip it back into UIKit (self) space so
+    // we can offset it and pass it to `closestIndexToPoint:`, which
+    // expects an unflipped point in `self`'s coordinates.
+    CGPoint caretFlipped = [self caretRectForIndex:_insertionIndex];
+    CGPoint caretInSelf = CGPointApplyAffineTransform(caretFlipped, _flipTransform);
+
+    // Doubling search: start with a small step and grow until we land
+    // on a different index or exceed the label's extent. Adapts to
+    // arbitrary glyph widths and row heights without font-size-relative
+    // magic numbers — wide atoms (fractions, function names) escape on
+    // a later iteration; tiny atoms snap to the nearest neighbor on
+    // the first iteration.
+    static const CGFloat kInitialStep = 2.0;
+    CGFloat maxReach = MAX(CGRectGetWidth(self.bounds), CGRectGetHeight(self.bounds));
+    if (maxReach <= 0.0) {
+        // Bounds haven't been resolved yet; fall back to a font-sized
+        // bound so we still make progress on the first move.
+        maxReach = self.fontSize * 4.0;
+    }
+
+    for (CGFloat step = kInitialStep; step <= maxReach; step *= 2.0) {
+        CGPoint target = CGPointMake(
+            caretInSelf.x + unitDirection.dx * step,
+            caretInSelf.y + unitDirection.dy * step
+        );
+        MTMathListIndex *candidate = [self closestIndexToPoint:target];
+        if (candidate != nil && ![candidate isEqual:_insertionIndex]) {
+            _insertionIndex = candidate;
+            [self insertionPointChanged];
+            return;
+        }
+    }
 }
 
 @end
